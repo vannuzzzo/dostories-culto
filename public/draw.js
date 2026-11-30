@@ -23,10 +23,10 @@ export const LAYOUT = {
   // Weekly calendar (reference 5.png): centered title, grid of day + event, two centered lines at the bottom.
   calendar: {
     title: { baselines: [290, 332], cap: 30, scaleX: 0.94 },
-    // Event-name baselines: rows `step` apart, block centered on `center` (2 rows → 949 and 1049).
-    grid: { left: 166, right: 913, center: 999, step: 100, perRow: 3, minGap: 24 },
-    day: { cap: 20, rise: 54, scaleX: 0.94, supGap: 2 }, // "TUESDAY 10" + "TH", baseline `rise` above the event
-    name: { cap: 50, scaleX: 0.933 },
+    // Event-name baselines: rows `step` apart, block centered on `center`. Sizes are the reference's x1.15, matching the wider side margins (110px).
+    grid: { left: 110, right: 970, center: 999, step: 115, perRow: 3, minGap: 24 },
+    day: { cap: 23, rise: 62, scaleX: 0.94, supGap: 2.3 }, // "TUESDAY 10" + "TH", baseline `rise` above the event
+    name: { cap: 57.5, scaleX: 0.933 },
     foot: { baselines: [1617, 1659], cap: 30, scaleX: 0.922 },
     logosBottom: 1555, // logos row sits just above the two bottom lines
   },
