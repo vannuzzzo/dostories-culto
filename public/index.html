@@ -44,6 +44,9 @@
   .drop { border: 1px dashed var(--line); border-radius: 8px; padding: 14px; text-align: center; color: var(--muted); cursor: pointer; }
   .drop.has { color: var(--text); border-style: solid; }
   .stage { position: sticky; top: 24px; align-self: start; height: calc(100vh - 48px); aspect-ratio: 9 / 16; margin: 0 auto; background: #000; border-radius: 8px; overflow: hidden; }
+  .stage { touch-action: none; }
+  #sel { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 1px #000; cursor: move; }
+  #sel i { position: absolute; right: -8px; bottom: -8px; width: 14px; height: 14px; background: #fff; border: 1px solid #000; cursor: nwse-resize; }
   .stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   [hidden] { display: none !important; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } .stage { position: relative; top: 0; height: auto; width: 100%; } }
@@ -124,7 +127,9 @@ LEONE</textarea></label>
         <input type="file" id="logoFile" accept="image/png" multiple hidden>
       </label>
       <ul id="logoList"></ul>
-      <label><span>Grandezza: <span id="logoSizeLabel">120 px</span></span>
+      <span class="hint">Clicca un logo sul video: trascinalo per spostarlo, trascina l'angolo per ridimensionarlo.</span>
+      <button id="logoReset" hidden>Riporta i loghi in automatico</button>
+      <label><span>Grandezza (loghi in automatico): <span id="logoSizeLabel">120 px</span></span>
         <input type="range" id="logoSize" min="40" max="900" step="5" value="120">
       </label>
       <label>Colore
@@ -172,6 +177,7 @@ LEONE</textarea></label>
   <div class="stage">
     <video id="bgVideo" muted loop playsinline></video>
     <canvas id="canvas" width="1080" height="1920"></canvas>
+    <div id="sel" hidden><i></i></div>
   </div>
 </main>
 <script type="module" src="app.js"></script>

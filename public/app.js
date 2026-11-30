@@ -48,7 +48,8 @@ $('calendar').addEventListener('change', () => {
   $('normalFields').hidden = $('calendar').checked;
   redraw();
 });
-let logos = []; // [{ name, img, cache: { mode: canvas } }] in display order
+let logos = []; // [{ name, img, cache: { mode: canvas }, pos?: {cx, cy, h} }] in display order; pos = free placement
+let logoRects = [], selLogo = null, drag = null;
 function tinted(img, mode) {
   const c = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
   const cx = c.getContext('2d');
@@ -62,7 +63,41 @@ const logoSources = () => {
   const mode = $('logoColor').value;
   return logos.map((l) => (mode === 'orig' ? l.img : (l.cache[mode] ??= tinted(l.img, mode))));
 };
-const redraw = () => drawOverlay(ctx, { ...fields(), logos: logoSources(), logoHeight: +$('logoSize').value, topSize: $('topSize').value / 100, djSize: $('djSize').value / 100 });
+const redraw = () => { logoRects = drawOverlay(ctx, { ...fields(), logos: logoSources(), logoHeight: +$('logoSize').value, logoPos: logos.map((l) => l.pos), topSize: $('topSize').value / 100, djSize: $('djSize').value / 100 });
+  syncSel();
+};
+
+// --- Free logo placement on the preview: click a logo to select, drag to move, drag the corner to resize ---
+const stage = document.querySelector('.stage');
+const toStory = (e) => { const r = stage.getBoundingClientRect(); return [((e.clientX - r.left) * 1080) / r.width, ((e.clientY - r.top) * 1920) / r.height]; };
+function syncSel() {
+  const o = logoRects[logos.indexOf(selLogo)];
+  $('sel').hidden = !o;
+  if (o) Object.assign($('sel').style, { left: `${o.x / 10.8}%`, top: `${o.y / 19.2}%`, width: `${o.w / 10.8}%`, height: `${o.h / 19.2}%` });
+  $('logoReset').hidden = !logos.some((l) => l.pos);
+}
+stage.addEventListener('pointerdown', (e) => {
+  const [x, y] = toStory(e), handle = !!e.target.closest('#sel i');
+  const i = handle ? logos.indexOf(selLogo) : logoRects.findLastIndex((o) => o && x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h);
+  selLogo = logos[i] ?? null;
+  if (selLogo) {
+    const o = logoRects[i];
+    drag = { handle, x, y, cx: o.x + o.w / 2, cy: o.y + o.h / 2, h: o.h };
+    stage.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+  syncSel();
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!drag || !selLogo) return;
+  const [x, y] = toStory(e);
+  selLogo.pos = drag.handle
+    ? { cx: drag.cx, cy: drag.cy, h: Math.max(20, (drag.h * Math.hypot(x - drag.cx, y - drag.cy)) / Math.hypot(drag.x - drag.cx, drag.y - drag.cy)) }
+    : { cx: drag.cx + x - drag.x, cy: drag.cy + y - drag.y, h: drag.h };
+  redraw();
+});
+['pointerup', 'pointercancel'].forEach((t) => stage.addEventListener(t, () => { drag = null; }));
+$('logoReset').addEventListener('click', () => { logos.forEach((l) => delete l.pos); redraw(); });
 
 // --- Date ---
 function applyDate() {

@@ -88,6 +88,14 @@ export function layoutLogos(sizes, row) {
   return widths.map((w) => { const o = { x, y, w: w * k, h }; x += w * k + gap; return o; });
 }
 
+// pos[i] = {cx, cy, h} puts logo i freely (center + height, story px); the others keep the automatic row. → rects in logo order.
+export function placeLogos(sizes, pos, row) {
+  const auto = sizes.map((_, i) => i).filter((i) => !pos[i]);
+  const rects = sizes.map((s, i) => { const p = pos[i], w = p && (s.w * p.h) / s.h; return p && { x: p.cx - w / 2, y: p.cy - p.h / 2, w, h: p.h }; });
+  layoutLogos(auto.map((i) => sizes[i]), row).forEach((o, j) => { rects[auto[j]] = o; });
+  return rects;
+}
+
 // In-place on RGBA pixels. 'bw' = grayscale (saturation 0), 'bwText' = grayscale whose white is #DEDEDE,
 // 'white'/'text'/'black' = solid silhouette.
 export function recolor(px, mode) {
@@ -155,13 +163,14 @@ export function drawOverlay(ctx, f) {
   ctx.fillStyle = L.color;
   ctx.textBaseline = 'alphabetic';
   size = 1;
+  let rects = [];
   const drawLogos = (bottom) => {
     const imgs = f.logos ?? [];
     // Sources are <img> (original) or <canvas> (recolored).
-    layoutLogos(imgs.map((i) => ({ w: i.naturalWidth || i.width, h: i.naturalHeight || i.height })), { ...L.logos, bottom, height: f.logoHeight ?? L.logos.height })
-      .forEach((o, i) => ctx.drawImage(imgs[i], o.x, o.y, o.w, o.h));
+    rects = placeLogos(imgs.map((i) => ({ w: i.naturalWidth || i.width, h: i.naturalHeight || i.height })), f.logoPos ?? [], { ...L.logos, bottom, height: f.logoHeight ?? L.logos.height });
+    rects.forEach((o, i) => ctx.drawImage(imgs[i], o.x, o.y, o.w, o.h));
   };
-  if (f.calendar) { drawCalendar(ctx, f); drawLogos(L.calendar.logosBottom); return; }
+  if (f.calendar) { drawCalendar(ctx, f); drawLogos(L.calendar.logosBottom); return rects; }
 
   const U = L.lineup;
   const T = f.topSize ?? 1, D = f.djSize ?? 1; // only the big texts scale; small rows keep their size
@@ -225,9 +234,12 @@ export function drawOverlay(ctx, f) {
   const B = L.bottom;
   const words = f.bottom.filter(Boolean);
   fit(ctx, words.join(''), B, B.right - B.left - 20 * (words.length - 1)); // big sizes: keep at least 20px between words
-  if (words.length === 1) return text(ctx, words[0], 540 - ink(ctx, words[0]).w / 2, B.baseline);
-  const widths = words.map((w) => ink(ctx, w).w);
-  const gap = (B.right - B.left - widths.reduce((a, b) => a + b, 0)) / (words.length - 1);
-  let x = B.left;
-  words.forEach((w, i) => { text(ctx, w, x, B.baseline); x += widths[i] + gap; });
+  if (words.length === 1) text(ctx, words[0], 540 - ink(ctx, words[0]).w / 2, B.baseline);
+  else {
+    const widths = words.map((w) => ink(ctx, w).w);
+    const gap = (B.right - B.left - widths.reduce((a, b) => a + b, 0)) / (words.length - 1);
+    let x = B.left;
+    words.forEach((w, i) => { text(ctx, w, x, B.baseline); x += widths[i] + gap; });
+  }
+  return rects; // logo boxes in story px, for picking them on the preview
 }

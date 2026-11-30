@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutLogos, recolor, spreadRow, LAYOUT } from '../public/draw.js';
+import { layoutLogos, placeLogos, recolor, spreadRow, LAYOUT } from '../public/draw.js';
 
 const row = { ...LAYOUT.logos, left: 195, right: 894, height: 120, gap: 40, bottom: 1590 };
 const r = (rects) => rects.map((o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 10) / 10])));
@@ -60,4 +60,11 @@ test('spreadRow (calendar): edge to edge, one item centered, too wide keeps size
   assert.deepEqual(spreadRow([100, 200, 100], 166, 913, 30), [166, 439.5, 813]);
   assert.deepEqual(spreadRow([100], 166, 913, 30), [489.5]);
   assert.deepEqual(spreadRow([400, 400], 166, 913, 30), [166, 596]);
+});
+
+test('placeLogos: a free logo sits at its center/height, the rest keep the automatic row', () => {
+  const sizes = [{ w: 200, h: 100 }, { w: 200, h: 100 }];
+  const r = placeLogos(sizes, [{ cx: 300, cy: 400, h: 50 }, null], row);
+  assert.deepEqual(r[0], { x: 250, y: 375, w: 100, h: 50 });
+  assert.deepEqual(r[1], layoutLogos([sizes[1]], row)[0]);
 });
