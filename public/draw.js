@@ -99,14 +99,14 @@ export function recolor(px, mode) {
   }
 }
 
-// Same spreading as the logos: 1 item centered, more edge to edge, row shrinks (factor k) if it doesn't fit.
+// Spreading like the logos: 1 item centered, more edge to edge; sizes never shrink.
 export function spreadRow(widths, left, right, minGap) {
   const W = right - left, sum = widths.reduce((a, b) => a + b, 0);
-  const k = Math.min(1, (W - minGap * (widths.length - 1)) / sum);
-  if (widths.length === 1) return { k, xs: [left + (W - widths[0] * k) / 2] };
-  const gap = (W - sum * k) / (widths.length - 1);
+  if (widths.length === 1) return [left + (W - widths[0]) / 2];
+  // shortcut: sizes never shrink, so a row too wide for the margins runs past the right one (minGap is kept); shrink only if the user asks for it.
+  const gap = Math.max(minGap, (W - sum) / (widths.length - 1));
   let x = left;
-  return { k, xs: widths.map((w) => { const o = x; x += w * k + gap; return o; }) };
+  return widths.map((w) => { const o = x; x += w + gap; return o; });
 }
 
 const centered = (ctx, s, y) => text(ctx, s, 540 - ink(ctx, s).w / 2, y);
@@ -123,16 +123,16 @@ function drawCalendar(ctx, f) {
     const y = G.center - ((rows.length - 1) * G.step) / 2 + r * G.step;
     // "TUESDAY 10TH" → main "TUESDAY 10" + superscript "TH"
     const parts = row.map((d) => { const m = d.day.match(/^(.*\d)(ST|ND|RD|TH)$/); return m ? [m[1], m[2]] : [d.day, '']; });
-    const widthsAt = (k) => row.map((d, i) => {
-      setFont(ctx, C.day.cap * k, C.day.scaleX);
+    const widths = row.map((d, i) => {
+      setFont(ctx, C.day.cap, C.day.scaleX);
       let w = ink(ctx, parts[i][0]).w;
-      if (parts[i][1]) { setFont(ctx, C.day.cap * k * 0.58, C.day.scaleX); w += C.day.supGap + ink(ctx, parts[i][1]).w; }
-      setFont(ctx, C.name.cap * k, C.name.scaleX);
+      if (parts[i][1]) { setFont(ctx, C.day.cap * 0.58, C.day.scaleX); w += C.day.supGap + ink(ctx, parts[i][1]).w; }
+      setFont(ctx, C.name.cap, C.name.scaleX);
       return Math.max(w, ink(ctx, d.event).w);
     });
-    const { k, xs } = spreadRow(widthsAt(1), G.left, G.right, G.minGap);
+    const xs = spreadRow(widths, G.left, G.right, G.minGap);
     row.forEach((d, i) => {
-      const x = xs[i], dayCap = C.day.cap * k, yDay = y - C.day.rise * k;
+      const x = xs[i], dayCap = C.day.cap, yDay = y - C.day.rise;
       setFont(ctx, dayCap, C.day.scaleX);
       text(ctx, parts[i][0], x, yDay);
       if (parts[i][1]) {
@@ -140,7 +140,7 @@ function drawCalendar(ctx, f) {
         setFont(ctx, supCap, C.day.scaleX);
         text(ctx, parts[i][1], xs2, yDay - dayCap + supCap);
       }
-      setFont(ctx, C.name.cap * k, C.name.scaleX);
+      setFont(ctx, C.name.cap, C.name.scaleX);
       text(ctx, d.event, x, y);
     });
   });

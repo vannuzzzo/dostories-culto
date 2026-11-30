@@ -56,9 +56,8 @@ test('recolor: #DEDEDE variants use the text color instead of pure white', () =>
   assert.deepEqual([...a], [222, 222, 222, 255, 222, 222, 222, 255]);
 });
 
-test('spreadRow (calendar): edge to edge, one item centered, too wide shrinks keeping the min gap', () => {
-  assert.deepEqual(spreadRow([100, 200, 100], 166, 913, 30), { k: 1, xs: [166, 439.5, 813] });
-  assert.deepEqual(spreadRow([100], 166, 913, 30), { k: 1, xs: [489.5] });
-  const { k, xs } = spreadRow([400, 400], 166, 913, 30);
-  assert.ok(Math.abs(xs[1] + 400 * k - 913) < 1e-9 && xs[1] - (166 + 400 * k) >= 30 - 1e-9);
+test('spreadRow (calendar): edge to edge, one item centered, too wide keeps size and the min gap', () => {
+  assert.deepEqual(spreadRow([100, 200, 100], 166, 913, 30), [166, 439.5, 813]);
+  assert.deepEqual(spreadRow([100], 166, 913, 30), [489.5]);
+  assert.deepEqual(spreadRow([400, 400], 166, 913, 30), [166, 596]);
 });
