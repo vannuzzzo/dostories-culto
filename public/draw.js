@@ -119,14 +119,20 @@ export function spreadRow(widths, left, right, minGap) {
 
 const centered = (ctx, s, y) => text(ctx, s, 540 - ink(ctx, s).w / 2, y);
 
+// Entries fill rows of `perRow`; an entry with br:true always starts a new row.
+export function groupRows(entries, perRow) {
+  const rows = [];
+  entries.forEach((d) => { const last = rows.at(-1); if (!last || d.br || last.length === perRow) rows.push([d]); else last.push(d); });
+  return rows;
+}
+
 function drawCalendar(ctx, f) {
   const C = LAYOUT.calendar, G = C.grid;
   setFont(ctx, C.title.cap, C.title.scaleX);
   f.calTitle.forEach((s, i) => s && centered(ctx, s, C.title.baselines[i]));
 
   const entries = f.calDays.filter((d) => d.event);
-  const rows = [];
-  for (let i = 0; i < entries.length; i += G.perRow) rows.push(entries.slice(i, i + G.perRow));
+  const rows = groupRows(entries, G.perRow);
   // "TUESDAY 10TH" → main "TUESDAY 10" + superscript "TH"
   const parts = (d) => { const m = d.day.match(/^(.*\d)(ST|ND|RD|TH)$/); return m ? [m[1], m[2]] : [d.day, '']; };
   const widths = rows.map((row) => row.map((d) => {

@@ -20,7 +20,7 @@ function fields() {
     ...v, bottom: v.bottom.split(/\s+/), names: v.names.split('\n').map((n) => n.trim()), lineup: $('lineup').checked, showVenue: $('showVenue').checked,
     calendar: $('calendar').checked,
     calTitle: [$('calTitle1').value, $('calTitle2').value].map((s) => s.trim().toUpperCase()),
-    calDays: [...document.querySelectorAll('.calDay')].map((r) => ({ day: r.children[0].value.trim().toUpperCase(), event: r.children[1].value.trim().toUpperCase() })),
+    calDays: [...document.querySelectorAll('.calDay')].map((r) => ({ day: r.children[0].value.trim().toUpperCase(), event: r.children[1].value.trim().toUpperCase(), br: r.children[2].ariaPressed === 'true' })),
     calHours: $('calHours').value.trim().toUpperCase(),
   };
 }
@@ -30,7 +30,9 @@ $('calDays').replaceChildren(...Array.from({ length: 7 }, (_, i) => {
   const r = Object.assign(document.createElement('div'), { className: 'calDay' });
   const day = Object.assign(document.createElement('input'), { ariaLabel: `Giorno ${i + 1}` });
   const ev = Object.assign(document.createElement('input'), { placeholder: 'Evento', ariaLabel: `Evento ${i + 1}` });
-  r.append(day, ev);
+  const br = Object.assign(document.createElement('button'), { textContent: '↵', title: 'A capo: porta questo blocco sulla riga sotto', ariaLabel: `A capo prima del giorno ${i + 1}`, ariaPressed: 'false' });
+  br.addEventListener('click', () => { br.ariaPressed = String(br.ariaPressed !== 'true'); br.dispatchEvent(new Event('input', { bubbles: true })); });
+  r.append(day, ev, br);
   return r;
 }));
 // Fills the day labels (and title month) from the week of the picked date; events are left untouched.
@@ -287,14 +289,14 @@ $('export').addEventListener('click', async () => {
 // shortcut: only texts, sliders and colors are saved — background video, logos and music are files and must be reloaded; localStorage is per browser.
 const saved = ['pick', 'calendar', 'calTitle1', 'calTitle2', 'calHours', 'topSize', 'month', 'day', 'sup', 'showVenue', 'venue', 'lineup', 'djSize', 'label', 'names', 'from', 'till', 'weekday', 'date', 'bottom', 'logoSize', 'logoColor', 'hue', 'sat'];
 const calRows = () => [...document.querySelectorAll('.calDay')];
-const snap = () => ({ ...Object.fromEntries(saved.map((id) => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value])), cal: calRows().map((r) => [r.children[0].value, r.children[1].value]) });
+const snap = () => ({ ...Object.fromEntries(saved.map((id) => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value])), cal: calRows().map((r) => [r.children[0].value, r.children[1].value, r.children[2].ariaPressed === 'true']) });
 const store = (k, v) => { try { localStorage.setItem(`culto:${k}`, JSON.stringify(v)); } catch { /* storage blocked: memory just doesn't persist */ } };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(`culto:${k}`)); } catch { return null; } };
 function restore(s) {
   if (!s) return;
   const ids = saved.filter((id) => id in s);
   ids.forEach((id) => { if ($(id).type === 'checkbox') $(id).checked = s[id]; else $(id).value = s[id]; });
-  calRows().forEach((r, i) => { [r.children[0].value, r.children[1].value] = s.cal?.[i] ?? ['', '']; });
+  calRows().forEach((r, i) => { const [day, ev, br] = s.cal?.[i] ?? ['', '', false]; [r.children[0].value, r.children[1].value, r.children[2].ariaPressed] = [day, ev, String(!!br)]; });
   // Fire the normal listeners so toggles, labels and the video filter follow; 'pick' is skipped because its handler would overwrite the texts.
   ids.filter((id) => id !== 'pick').forEach((id) => $(id).dispatchEvent(new Event($(id).type === 'checkbox' || $(id).tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })));
   redraw();

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutLogos, placeLogos, recolor, spreadRow, LAYOUT } from '../public/draw.js';
+import { layoutLogos, placeLogos, groupRows, recolor, spreadRow, LAYOUT } from '../public/draw.js';
 
 const row = { ...LAYOUT.logos, left: 195, right: 894, height: 120, gap: 40, bottom: 1590 };
 const r = (rects) => rects.map((o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 10) / 10])));
@@ -67,4 +67,12 @@ test('placeLogos: a free logo sits at its center/height, the rest keep the autom
   const r = placeLogos(sizes, [{ cx: 300, cy: 400, h: 50 }, null], row);
   assert.deepEqual(r[0], { x: 250, y: 375, w: 100, h: 50 });
   assert.deepEqual(r[1], layoutLogos([sizes[1]], row)[0]);
+});
+
+test('groupRows: 3 per row, br starts a new row', () => {
+  const e = (n, br) => ({ event: n, br });
+  const names = (rows) => rows.map((r) => r.map((d) => d.event));
+  assert.deepEqual(names(groupRows(['a', 'b', 'c', 'd'].map((n) => e(n)), 3)), [['a', 'b', 'c'], ['d']]);
+  assert.deepEqual(names(groupRows([e('a'), e('b'), e('c', true), e('d')], 3)), [['a', 'b'], ['c', 'd']]);
+  assert.deepEqual(names(groupRows([e('a', true), e('b')], 3)), [['a', 'b']]);
 });

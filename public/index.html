@@ -38,7 +38,8 @@
   #logoList li { display: flex; align-items: center; gap: 8px; }
   #logoList span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hint { font-size: 12px; color: var(--muted); }
-  .calDay { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; }
+  .calDay { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 8px; }
+  .calDay button[aria-pressed="true"] { background: var(--text); color: #000; }
   #status { min-height: 1.4em; font-size: 12px; color: var(--muted); }
   #status.err { color: #ff6b6b; }
   .drop { border: 1px dashed var(--line); border-radius: 8px; padding: 14px; text-align: center; color: var(--muted); cursor: pointer; }
@@ -85,7 +86,7 @@
           <label>Titolo riga 1 <input id="calTitle1"></label>
           <label>Titolo riga 2 <input id="calTitle2" value="WEEKLY PROGRAM"></label>
         </div>
-        <span class="hint">Settimana della data scelta sopra. Evento vuoto = giorno non mostrato.</span>
+        <span class="hint">Settimana della data scelta sopra. Evento vuoto = giorno non mostrato. ↵ = porta questo blocco sulla riga sotto.</span>
         <div id="calDays" class="row" style="--n:1"></div>
         <label>Orario <input id="calHours" value="FROM 22:00 TILL END"></label>
       </div>
