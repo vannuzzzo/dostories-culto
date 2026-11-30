@@ -24,7 +24,7 @@ export const LAYOUT = {
   calendar: {
     title: { baselines: [290, 332], cap: 30, scaleX: 0.94 },
     // Event-name baselines: rows `step` apart, block centered on `center` (2 rows → 949 and 1049).
-    grid: { left: 166, right: 913, center: 999, step: 100, perRow: 3, minGap: 30 },
+    grid: { left: 166, right: 913, center: 999, step: 100, perRow: 3, minGap: 24 },
     day: { cap: 20, rise: 54, scaleX: 0.94, supGap: 2 }, // "TUESDAY 10" + "TH", baseline `rise` above the event
     name: { cap: 50, scaleX: 0.933 },
     foot: { baselines: [1617, 1659], cap: 30, scaleX: 0.922 },
@@ -111,7 +111,7 @@ export function recolor(px, mode) {
 export function spreadRow(widths, left, right, minGap) {
   const W = right - left, sum = widths.reduce((a, b) => a + b, 0);
   if (widths.length === 1) return [left + (W - widths[0]) / 2];
-  // shortcut: sizes never shrink, so a row too wide for the margins runs past the right one (minGap is kept); shrink only if the user asks for it.
+  // sizes never shrink here: the caller scales widths so they fit
   const gap = Math.max(minGap, (W - sum) / (widths.length - 1));
   let x = left;
   return widths.map((w) => { const o = x; x += w + gap; return o; });
@@ -127,28 +127,32 @@ function drawCalendar(ctx, f) {
   const entries = f.calDays.filter((d) => d.event);
   const rows = [];
   for (let i = 0; i < entries.length; i += G.perRow) rows.push(entries.slice(i, i + G.perRow));
+  // "TUESDAY 10TH" → main "TUESDAY 10" + superscript "TH"
+  const parts = (d) => { const m = d.day.match(/^(.*\d)(ST|ND|RD|TH)$/); return m ? [m[1], m[2]] : [d.day, '']; };
+  const widths = rows.map((row) => row.map((d) => {
+    const [main, sup] = parts(d);
+    setFont(ctx, C.day.cap, C.day.scaleX);
+    let w = ink(ctx, main).w;
+    if (sup) { setFont(ctx, C.day.cap * 0.58, C.day.scaleX); w += C.day.supGap + ink(ctx, sup).w; }
+    setFont(ctx, C.name.cap, C.name.scaleX);
+    return Math.max(w, ink(ctx, d.event).w);
+  }));
+  // One size for every row: full size unless the widest row doesn't fit, then all rows shrink together (never cut off).
+  const k = Math.min(1, ...widths.map((ws) => (G.right - G.left - G.minGap * (ws.length - 1)) / ws.reduce((a, b) => a + b, 0)));
   rows.forEach((row, r) => {
     const y = G.center - ((rows.length - 1) * G.step) / 2 + r * G.step;
-    // "TUESDAY 10TH" → main "TUESDAY 10" + superscript "TH"
-    const parts = row.map((d) => { const m = d.day.match(/^(.*\d)(ST|ND|RD|TH)$/); return m ? [m[1], m[2]] : [d.day, '']; });
-    const widths = row.map((d, i) => {
-      setFont(ctx, C.day.cap, C.day.scaleX);
-      let w = ink(ctx, parts[i][0]).w;
-      if (parts[i][1]) { setFont(ctx, C.day.cap * 0.58, C.day.scaleX); w += C.day.supGap + ink(ctx, parts[i][1]).w; }
-      setFont(ctx, C.name.cap, C.name.scaleX);
-      return Math.max(w, ink(ctx, d.event).w);
-    });
-    const xs = spreadRow(widths, G.left, G.right, G.minGap);
+    const xs = spreadRow(widths[r].map((w) => w * k), G.left, G.right, G.minGap);
     row.forEach((d, i) => {
-      const x = xs[i], dayCap = C.day.cap, yDay = y - C.day.rise;
+      const [main, sup] = parts(d), x = xs[i], dayCap = C.day.cap * k, yDay = y - C.day.rise * k;
       setFont(ctx, dayCap, C.day.scaleX);
-      text(ctx, parts[i][0], x, yDay);
-      if (parts[i][1]) {
-        const xs2 = x + ink(ctx, parts[i][0]).w + C.day.supGap, supCap = dayCap * 0.58;
+      text(ctx, main, x, yDay);
+      if (sup) {
+        const supCap = dayCap * 0.58;
+        const xSup = x + ink(ctx, main).w + C.day.supGap;
         setFont(ctx, supCap, C.day.scaleX);
-        text(ctx, parts[i][1], xs2, yDay - dayCap + supCap);
+        text(ctx, sup, xSup, yDay - dayCap + supCap);
       }
-      setFont(ctx, C.name.cap, C.name.scaleX);
+      setFont(ctx, C.name.cap * k, C.name.scaleX);
       text(ctx, d.event, x, y);
     });
   });
