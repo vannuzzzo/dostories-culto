@@ -184,9 +184,11 @@ export function drawOverlay(ctx, f) {
 
   const U = L.lineup;
   const T = f.topSize ?? 1, D = f.djSize ?? 1; // only the big texts scale; small rows keep their size
-  // Venue grows upward from its baseline, line 1 sits above it at a line spacing that scales too.
+  // Venue (one or more lines) grows upward from its last baseline, line 1 sits above it; line spacing scales too.
+  const venues = (f.venue ?? '').split('\n').map((v) => v.trim()).filter(Boolean);
+  const step2 = (L.line2.baseline - L.line1.baseline) * T, nV = Math.max(1, venues.length);
   const yInfo = f.showVenue ? L.info.baseline : L.compact.info;
-  const y1 = f.showVenue ? L.line2.baseline - (L.line2.baseline - L.line1.baseline) * T : L.compact.line1;
+  const y1 = f.showVenue ? L.line2.baseline - nV * step2 : L.compact.line1;
   size = T;
 
   // Line 1: "NOV. 19" + superscript, right-aligned as a block.
@@ -232,9 +234,10 @@ export function drawOverlay(ctx, f) {
 
   if (f.showVenue) {
     size = T;
-    // Line 2: venue.
-    fit(ctx, f.venue, L.line2, L.line2.right - L.line2.minLeft);
-    text(ctx, f.venue, L.line2.right - ink(ctx, f.venue).w, L.line2.baseline);
+    // Line 2: venue, all lines at the same (smallest fitting) size.
+    const cap = Math.min(L.line2.cap, ...venues.map((v) => fit(ctx, v, L.line2, L.line2.right - L.line2.minLeft)));
+    setFont(ctx, cap, L.line2.scaleX);
+    venues.forEach((v, i) => text(ctx, v, L.line2.right - ink(ctx, v).w, L.line2.baseline - (venues.length - 1 - i) * step2));
   }
 
   drawLogos(L.logos.bottom);
